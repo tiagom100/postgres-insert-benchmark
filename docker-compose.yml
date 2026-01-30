@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: movement_db_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-movement_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - movement_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-movement_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  flyway:
+    image: flyway/flyway:10-alpine
+    container_name: movement_db_flyway
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - FLYWAY_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-movement_db}
+      - FLYWAY_USER=${POSTGRES_USER:-postgres}
+      - FLYWAY_PASSWORD=${POSTGRES_PASSWORD:-postgres_password}
+      - FLYWAY_SCHEMAS=public
+      - FLYWAY_DEFAULT_SCHEMA=public
+      - FLYWAY_BASELINE_ON_MIGRATE=false
+      - FLYWAY_VALIDATE_ON_MIGRATE=true
+      - FLYWAY_MIXED=true
+      - FLYWAY_LOCATIONS=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/data
+    volumes:
+      - ./sql/migrations:/flyway/sql/migrations
+      - ./sql/data:/flyway/sql/data
+    command: migrate
+    networks:
+      - movement_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: movement_db_pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@movementdb.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./docker/pgadmin/pgpass:/tmp/pgpass:ro
+      - ./docker/pgadmin/entrypoint.sh:/custom-entrypoint.sh:ro
+    networks:
+      - movement_network
+    profiles:
+      - tools
+    entrypoint: ["/bin/sh", "/custom-entrypoint.sh"]
+
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+networks:
+  movement_network:
+    driver: bridge
