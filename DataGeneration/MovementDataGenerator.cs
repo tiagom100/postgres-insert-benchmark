@@ -53,12 +53,13 @@ public class MovementDataGenerator
 
     /// <summary>
     /// Generates a batch of movements with pre-assigned IDs (for pre-allocated ID strategy).
+    /// IDs are generated sequentially from startId: startId, startId+1, ..., startId+batchSize-1.
     /// </summary>
-    public List<Movement> GenerateBatchWithIds(int batchIndex, int batchSize, long[] preAllocatedIds)
+    /// <param name="batchIndex">The batch index for data generation</param>
+    /// <param name="batchSize">Number of movements to generate</param>
+    /// <param name="startId">The first ID in the sequence</param>
+    public List<Movement> GenerateBatchWithIds(int batchIndex, int batchSize, long startId)
     {
-        if (preAllocatedIds.Length != batchSize)
-            throw new ArgumentException($"Expected {batchSize} IDs but got {preAllocatedIds.Length}");
-
         var movements = new List<Movement>(batchSize);
         var baseIndex = batchIndex * batchSize;
 
@@ -66,7 +67,7 @@ public class MovementDataGenerator
         {
             var globalIndex = baseIndex + i;
             var movement = GenerateMovement(globalIndex);
-            movement.Id = preAllocatedIds[i];
+            movement.Id = startId + i;
             movements.Add(movement);
         }
 

@@ -168,8 +168,22 @@ public class BenchmarkRunner(BenchmarkOptions options)
         // Pre-allocated ID Strategy
         if (selectedStrategies is "all" or "preallocated")
         {
-            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.NextValLoop));
-            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.RangeReservation));
+            // NextValLoop variants
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.NextValLoop_MultiRow));
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.NextValLoop_Unnest));
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.NextValLoop_BulkCopy));
+            
+            // RangeReservation variants
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.RangeReservation_MultiRow));
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.RangeReservation_Unnest));
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.RangeReservation_BulkCopy));
+
+            // OPTIMIZED: CTE-based variants (fewer round-trips)
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.NextValLoop_CteUnnest));
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.RangeReservation_CteUnnest));
+            
+            // MOST OPTIMIZED: Single statement (1 round-trip total)
+            strategies.Add(new PreAllocatedIdStrategy(options.ConnectionString, PreAllocVariant.SingleStatement_CteUnnest));
         }
 
         return strategies;
