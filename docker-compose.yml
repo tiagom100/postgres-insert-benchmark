@@ -34,10 +34,10 @@ services:
       - FLYWAY_BASELINE_ON_MIGRATE=false
       - FLYWAY_VALIDATE_ON_MIGRATE=true
       - FLYWAY_MIXED=true
-      - FLYWAY_LOCATIONS=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/data
+      - FLYWAY_LOCATIONS=filesystem:/flyway/migrations,filesystem:/flyway/data
     volumes:
-      - ./sql/migrations:/flyway/sql/migrations
-      - ./sql/data:/flyway/sql/data
+      - ./migrations:/flyway/migrations
+      - ./data:/flyway/data
     command: migrate
     networks:
       - movement_network
